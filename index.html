@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cat I Love U Game</title>
+    <style>
+        body { margin: 0; background: #fff5f7; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; font-family: 'Tahoma', sans-serif; overflow: hidden; }
+        #message { font-size: 32px; font-weight: bold; color: #ff4757; margin-bottom: 60px; height: 40px; text-align: center; }
+        
+        #game-area { position: relative; width: 600px; height: 300px; }
+        
+        /* สไตล์แมว */
+        .cat { position: absolute; font-size: 80px; transition: all 0.8s ease-in-out; cursor: default; user-select: none; z-index: 10; bottom: 20px; }
+        
+        /* สไตล์หัวใจ (เส้นสีแดง/ฟ้า) */
+        #heart { position: absolute; font-size: 60px; z-index: 5; left: 265px; top: -50px; opacity: 1; transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        
+        /* สไตล์ I และ U (เส้นสีม่วง) */
+        .letter { position: absolute; font-size: 60px; font-weight: bold; color: #6c5ce7; opacity: 0; z-index: 5; top: 0px; transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+        .btn-start { padding: 12px 35px; font-size: 18px; background: #ff4757; color: white; border: none; border-radius: 25px; cursor: pointer; transition: 0.3s; margin-top: 20px; }
+        .btn-start:hover { transform: scale(1.05); background: #ff6b81; }
+    </style>
+</head>
+<body>
+
+    <div id="message">Are you ready? ✨</div>
+    
+    <div id="game-area">
+        <div id="letterI" class="letter" style="left: 65px;">I</div>
+        <div id="heart">❤️</div>
+        <div id="letterU" class="letter" style="left: 465px;">U</div>
+
+        <div id="cat0" class="cat" style="left: 50px;">🐱</div>
+        <div id="cat1" class="cat" style="left: 250px;">🐱</div>
+        <div id="cat2" class="cat" style="left: 450px;">🐱</div>
+    </div>
+
+    <button id="startBtn" class="btn-start">เริ่มเกม</button>
+
+    <script>
+        const cats = [document.getElementById('cat0'), document.getElementById('cat1'), document.getElementById('cat2')];
+        const heart = document.getElementById('heart');
+        const letterI = document.getElementById('letterI');
+        const letterU = document.getElementById('letterU');
+        const message = document.getElementById('message');
+        const startBtn = document.getElementById('startBtn');
+
+        const positions = [50, 250, 450];
+        let catOrder = [0, 1, 2];
+        let heartOwnerIdx = 1; // แมวตัวกลางถือหัวใจ
+        let isGameStarted = false;
+
+        function updatePositions() {
+            catOrder.forEach((catIdx, posIdx) => {
+                cats[catIdx].style.left = positions[posIdx] + 'px';
+            });
+        }
+
+        async function startGame() {
+            if(isGameStarted) return;
+            isGameStarted = true;
+            startBtn.style.display = 'none';
+
+            // 1. หัวใจเลื่อนลงไปซ่อนหลังแมว (จากจุดสีแดงลงไปข้างหลัง)
+            message.innerText = "Watch carefully...";
+            heart.style.top = "150px"; // เลื่อนลงมาหลังแมว
+            heart.style.opacity = "0";
+
+            await new Promise(r => setTimeout(r, 1000));
+
+            // 2. เริ่มสลับแมวแบบช้าๆ (Slow Shuffle)
+            let shuffleCount = 0;
+            let maxShuffles = 6; // สลับไม่เยอะเพื่อให้ตามทัน
+            
+            let interval = setInterval(() => {
+                let i = Math.floor(Math.random() * 3);
+                let j = Math.floor(Math.random() * 3);
+                while(i === j) j = Math.floor(Math.random() * 3);
+                
+                [catOrder[i], catOrder[j]] = [catOrder[j], catOrder[i]];
+                updatePositions();
+                
+                shuffleCount++;
+                if(shuffleCount >= maxShuffles) {
+                    clearInterval(interval);
+                    finalizeShuffle();
+                }
+            }, 1000); // ความเร็ว 1 วินาทีต่อการสลับ (ช้าๆ ตามสั่งครับ)
+        }
+
+        function finalizeShuffle() {
+            // ล็อคให้แมวตัวที่มีหัวใจ (index 1) มาหยุดที่ตรงกลางเสมอ
+            let currentHeartPos = catOrder.indexOf(1);
+            if(currentHeartPos !== 1) {
+                let otherCat = catOrder[1];
+                catOrder[1] = 1;
+                catOrder[currentHeartPos] = otherCat;
+                setTimeout(updatePositions, 1000);
+            }
+
+            setTimeout(() => {
+                message.innerText = "Where is the Heart? ❤️";
+                cats.forEach(c => c.style.cursor = "pointer");
+                // ให้กดได้เฉพาะตัวที่มีหัวใจ
+                cats[1].onclick = revealSurprise;
+            }, 1200);
+        }
+
+        function revealSurprise() {
+            // เฉลยขั้นที่ 1: หัวใจเด้งขึ้นมาที่เส้นสีฟ้า (ตำแหน่งเดิม)
+            heart.style.top = "-50px"; 
+            heart.style.opacity = "1";
+            message.innerText = "You found it!";
+
+            // เฉลยขั้นที่ 2: I และ U เด้งตามขึ้นมา (เส้นสีม่วง)
+            setTimeout(() => {
+                letterI.style.top = "-50px";
+                letterI.style.opacity = "1";
+                
+                letterU.style.top = "-50px";
+                letterU.style.opacity = "1";
+
+                message.innerText = "I ❤️ U";
+                message.style.fontSize = "45px";
+                
+                // หัวใจเต้น
+                heart.style.transition = "all 0.3s";
+                setInterval(() => {
+                    heart.style.transform = heart.style.transform === "scale(1.2)" ? "scale(1)" : "scale(1.2)";
+                }, 400);
+            }, 800);
+        }
+
+        startBtn.onclick = startGame;
+    </script>
+</body>
+</html>
